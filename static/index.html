@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI PDF Q&amp;A Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <circle cx="11" cy="14" r="2.5"/>
+            <line x1="13" y1="16" x2="15.5" y2="18.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AI PDF Q&amp;A Studio</h1>
+          <p class="brand-sub">Ask grounded questions across your PDFs with page citations</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="providerPill" class="provider-pill" type="button" title="Configure AI provider">
+          <span class="status-dot"></span>
+          <span id="providerPillText">Loading…</span>
+        </button>
+        <button id="togglePreviewBtn" class="btn btn-ghost" type="button" title="Toggle PDF preview pane">
+          Preview
+        </button>
+        <button id="clearChatBtn" class="btn btn-ghost" type="button" title="Clear chat history">
+          Clear Chat
+        </button>
+        <button id="settingsBtn" class="btn btn-secondary" type="button">
+          Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-pane Workspace -->
+    <main id="workspace" class="workspace">
+      <!-- Left Sidebar: PDF Library -->
+      <aside class="sidebar">
+        <div class="pane-header">
+          <h2>Library</h2>
+          <span id="docCountBadge" class="count-badge">0</span>
+        </div>
+
+        <label id="dropZone" class="drop-zone" for="fileInput">
+          <input id="fileInput" type="file" accept=".pdf,application/pdf" multiple hidden />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <strong>Upload PDF(s)</strong>
+          <span>Click or drag &amp; drop files here</span>
+        </label>
+
+        <div id="uploadStatus" class="upload-status hidden"></div>
+
+        <div class="library-controls">
+          <span id="filterHint" class="filter-hint">Searching all PDFs</span>
+          <button id="resetFilterBtn" class="link-btn hidden" type="button">Select all</button>
+        </div>
+
+        <ul id="documentList" class="doc-list"></ul>
+      </aside>
+
+      <!-- Center Pane: Chat -->
+      <section class="chat-pane">
+        <div id="chatMessages" class="chat-messages"></div>
+
+        <div class="composer-wrap">
+          <div id="toastBanner" class="toast hidden" role="status"></div>
+          <form id="chatForm" class="composer">
+            <textarea
+              id="questionInput"
+              rows="1"
+              placeholder="Ask anything about your PDFs… (Enter to send, Shift+Enter for new line)"
+              maxlength="4000"
+            ></textarea>
+            <button id="sendBtn" class="btn btn-primary send-btn" type="submit" title="Send question">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              <span>Ask</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right Pane: PDF Preview -->
+      <aside id="previewPane" class="preview-pane">
+        <div class="pane-header">
+          <div class="preview-title-wrap">
+            <h2 id="previewTitle">PDF Preview</h2>
+            <span id="previewPageBadge" class="page-badge hidden"></span>
+          </div>
+          <div class="preview-actions">
+            <a id="openPdfLink" class="link-btn hidden" target="_blank" rel="noopener">Open ↗</a>
+          </div>
+        </div>
+
+        <div id="previewEmpty" class="preview-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+          <p>Select a document from the library or click any citation <code>[1]</code> to jump straight to that page.</p>
+        </div>
+
+        <iframe id="pdfFrame" class="pdf-frame hidden" title="PDF document preview"></iframe>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsHeading">Model &amp; Retrieval Settings</h2>
+        <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close settings">✕</button>
+      </div>
+
+      <form id="settingsForm" class="modal-body">
+        <div class="field-group">
+          <label for="providerSelect">AI Provider</label>
+          <select id="providerSelect">
+            <option value="auto">Auto (use first configured key, else local keyword mode)</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="ollama">Local Ollama (free &amp; offline)</option>
+            <option value="extractive">Extractive Only (no AI key / BM25 search)</option>
+          </select>
+        </div>
+
+        <div class="provider-section">
+          <h3>Google Gemini</h3>
+          <div class="field-row">
+            <div class="field-group">
+              <label for="geminiKeyInput">API Key <span id="geminiKeyStatus" class="muted-label"></span></label>
+              <input id="geminiKeyInput" type="password" placeholder="Paste Gemini API key (leave blank to keep)" autocomplete="off" />
+            </div>
+            <label class="checkbox-inline">
+              <input id="clearGeminiKey" type="checkbox" /> Clear
+            </label>
+          </div>
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label for="geminiChatModel">Chat Model</label>
+              <input id="geminiChatModel" type="text" placeholder="gemini-3.8-flash" />
+            </div>
+            <div class="field-group">
+              <label for="geminiEmbedModel">Embedding Model</label>
+              <input id="geminiEmbedModel" type="text" placeholder="gemini-embedding-001" />
+            </div>
+          </div>
+        </div>
+
+        <div class="provider-section">
+          <h3>OpenAI</h3>
+          <div class="field-row">
+            <div class="field-group">
+              <label for="openaiKeyInput">API Key <span id="openaiKeyStatus" class="muted-label"></span></label>
+              <input id="openaiKeyInput" type="password" placeholder="Paste OpenAI API key (leave blank to keep)" autocomplete="off" />
+            </div>
+            <label class="checkbox-inline">
+              <input id="clearOpenaiKey" type="checkbox" /> Clear
+            </label>
+          </div>
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label for="openaiChatModel">Chat Model</label>
+              <input id="openaiChatModel" type="text" placeholder="gpt-4o-mini" />
+            </div>
+            <div class="field-group">
+              <label for="openaiEmbedModel">Embedding Model</label>
+              <input id="openaiEmbedModel" type="text" placeholder="text-embedding-3-small" />
+            </div>
+          </div>
+        </div>
+
+        <div class="provider-section">
+          <h3>Local Ollama</h3>
+          <div class="field-group">
+            <label for="ollamaBaseUrl">Base URL</label>
+            <input id="ollamaBaseUrl" type="text" placeholder="http://localhost:11434" />
+          </div>
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label for="ollamaChatModel">Chat Model</label>
+              <input id="ollamaChatModel" type="text" placeholder="llama3.2" />
+            </div>
+            <div class="field-group">
+              <label for="ollamaEmbedModel">Embedding Model</label>
+              <input id="ollamaEmbedModel" type="text" placeholder="nomic-embed-text" />
+            </div>
+          </div>
+        </div>
+
+        <div class="provider-section">
+          <h3>Retrieval Tuning</h3>
+          <div class="field-grid-3">
+            <div class="field-group">
+              <label for="topKInput">Top-K Passages</label>
+              <input id="topKInput" type="number" min="1" max="20" />
+            </div>
+            <div class="field-group">
+              <label for="chunkSizeInput">Chunk Size</label>
+              <input id="chunkSizeInput" type="number" min="300" max="4000" step="50" />
+            </div>
+            <div class="field-group">
+              <label for="chunkOverlapInput">Chunk Overlap</label>
+              <input id="chunkOverlapInput" type="number" min="0" max="800" step="20" />
+            </div>
+          </div>
+        </div>
+
+        <div id="settingsStatus" class="settings-status hidden"></div>
+
+        <div class="modal-footer">
+          <button id="reindexBtn" class="btn btn-secondary" type="button">
+            Re-index Embeddings
+          </button>
+          <div class="modal-footer-right">
+            <button id="cancelSettingsBtn" class="btn btn-ghost" type="button">Cancel</button>
+            <button id="saveSettingsBtn" class="btn btn-primary" type="submit">Save Settings</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
