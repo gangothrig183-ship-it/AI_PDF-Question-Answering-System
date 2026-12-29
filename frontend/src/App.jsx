@@ -380,6 +380,7 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [isAsking, setIsAsking] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadNotice, setUploadNotice] = useState(null);
@@ -451,9 +452,15 @@ export default function App() {
     }
 
     setIsUploading(true);
-    setUploadNotice({ type: "info", text: `Processing ${pdfs.length} PDF file(s)...` });
+    setUploadProgress(5);
+    setUploadNotice({ type: "info", text: `Uploading ${pdfs.length} PDF file(s)...` });
     try {
-      const res = await uploadPdfs(pdfs, provider);
+      const res = await uploadPdfs(pdfs, provider, (pct) => {
+        setUploadProgress(pct);
+        if (pct >= 100) {
+          setUploadNotice({ type: "info", text: "Extracting text & indexing in FAISS..." });
+        }
+      });
       const added = res.documents || [];
       setDocuments((prev) => [...added, ...prev]);
       // Keep selection focused on newly added single PDF when uploading into an empty workspace
@@ -483,6 +490,7 @@ export default function App() {
       setUploadNotice({ type: "error", text: err.message });
     } finally {
       setIsUploading(false);
+      setUploadProgress(0);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
@@ -764,8 +772,22 @@ export default function App() {
             <div className="upload-icon-wrap">
               <Icon name={isUploading ? "spinner" : "upload"} size={18} />
             </div>
-            <strong>{isUploading ? "Indexing PDF..." : "Upload PDF(s)"}</strong>
+            <strong>
+              {isUploading
+                ? uploadProgress < 100
+                  ? `Uploading… ${uploadProgress}%`
+                  : "Indexing in FAISS…"
+                : "Upload PDF(s)"}
+            </strong>
             <span>Drag &amp; drop or click to browse</span>
+            {isUploading && (
+              <div className="upload-progress-track" aria-label={`Upload progress ${uploadProgress}%`}>
+                <div
+                  className="upload-progress-fill"
+                  style={{ width: `${Math.max(8, uploadProgress)}%` }}
+                />
+              </div>
+            )}
           </div>
 
           {uploadNotice && (
@@ -1117,13 +1139,13 @@ export default function App() {
                       )}
                     </div>
 
-                    <div className="msg-body">
-                      {msg.role === "assistant" && msg.disclaimer && (
-                        <div className="ai-disclaimer-badge">
-                          <Icon name="warning" size={14} />
-                          <span>{msg.disclaimer}</span>
-                        </div>
-                      )}
+                    <div
+                      className={`msg-body${
+                        msg.role === "assistant" && msg.mode === "ai_knowledge"
+                          ? " ai-knowledge-body"
+                          : ""
+                      }`}
+                    >
                       {msg.role === "user" ? (
                         <p>{msg.content}</p>
                       ) : (

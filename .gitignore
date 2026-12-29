@@ -5,10 +5,11 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Environment variables & secrets (keep .env.example in Git)
+# Environment variables & secrets (keep example templates in Git)
 .env
 .env.*
 !.env.example
+!frontend/.env.example
 
 # Node / Vite frontend build artifacts
 node_modules/
@@ -16,12 +17,14 @@ frontend/node_modules/
 frontend/dist/
 dist/
 
-# Local runtime data & databases
+# Local runtime data, databases & FAISS indexes
 data/
 *.db
 *.sqlite3
+*.index
 
-# Logs & OS files
+# Editor, logs & OS files
+.vscode/
 *.log
 .DS_Store
 Thumbs.db
