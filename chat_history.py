@@ -23,7 +23,11 @@ def _default_db_path() -> Path:
     if configured:
         path = Path(configured)
         return path if path.is_absolute() else BASE_DIR / path
-    return BASE_DIR / "data" / "chat_history.db"
+    data_dir = os.getenv("DATA_DIR", "data").strip() or "data"
+    base = Path(data_dir)
+    if not base.is_absolute():
+        base = BASE_DIR / base
+    return base / "chat_history.db"
 
 
 def _make_title(first_question: str, max_len: int = 48) -> str:

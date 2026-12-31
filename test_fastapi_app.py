@@ -55,6 +55,23 @@ class TestFastAPIBackend(unittest.TestCase):
         self.assertTrue(body["faiss_enabled"])
         self.assertEqual(resp.headers.get("access-control-allow-origin"), "http://localhost:5173")
 
+    def test_production_cors_parser_strips_slashes_and_excludes_localhost(self) -> None:
+        from app.main import _allowed_origin_regex, _allowed_origins
+
+        with patch.dict(
+            os.environ,
+            {
+                "ALLOWED_ORIGINS": " https://my-app.vercel.app/ , https://custom.example.com ",
+                "ALLOWED_ORIGIN_REGEX": r"https://.*\.vercel\.app",
+            },
+            clear=False,
+        ):
+            self.assertEqual(
+                _allowed_origins(),
+                ["https://my-app.vercel.app", "https://custom.example.com"],
+            )
+            self.assertEqual(_allowed_origin_regex(), r"https://.*\.vercel\.app")
+
     def test_invalid_empty_scanned_corrupt_and_encrypted_pdfs(self) -> None:
         cases = [
             ("empty.pdf", b""),

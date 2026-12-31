@@ -167,13 +167,13 @@ npm run build
 4. Add environment variables in the Render dashboard (**never** in Git):
    - `GEMINI_API_KEY` = your real Gemini API key
    - `ALLOWED_ORIGINS` = `https://your-app.vercel.app` (update after deploying Vercel)
-5. Copy your live backend URL (e.g., `https://ai-pdf-qa-backend.onrender.com`).
+5. Live backend URL: `https://ai-pdf-question-answering-system.onrender.com` (health check: `https://ai-pdf-question-answering-system.onrender.com/api/health`).
 
 ### 2. Deploy React Frontend on **Vercel**
 1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import the same GitHub repo.
 2. Set **Root Directory** to `frontend` (Framework Preset: **Vite**).
 3. Add Environment Variable:
-   - `VITE_API_URL` = `https://ai-pdf-qa-backend.onrender.com`
+   - `VITE_API_URL` = `https://ai-pdf-question-answering-system.onrender.com`
 4. Click **Deploy**.
 5. Copy your live Vercel URL and add it to `ALLOWED_ORIGINS` on Render, then redeploy Render once.
 

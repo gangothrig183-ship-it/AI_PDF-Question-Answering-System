@@ -421,7 +421,7 @@ export default function App() {
       setMessages(msgsData.messages || []);
       setBackendError("");
     } catch (err) {
-      setBackendError(err.message || "Unable to connect to the Flask backend.");
+      setBackendError(err.message || "Unable to connect to the backend API.");
     }
   }
 

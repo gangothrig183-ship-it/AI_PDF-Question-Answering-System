@@ -42,7 +42,7 @@ load_dotenv(dotenv_path=BASE_DIR / ".env", override=False)
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "50"))
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 
-DEFAULT_ORIGINS = [
+LOCAL_DEV_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:4173",
@@ -55,13 +55,18 @@ DEFAULT_ORIGINS = [
 def _allowed_origins() -> list[str]:
     raw = os.getenv("ALLOWED_ORIGINS", "").strip()
     if not raw:
-        return DEFAULT_ORIGINS
-    extras = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
-    merged = list(DEFAULT_ORIGINS)
-    for origin in extras:
-        if origin not in merged:
-            merged.append(origin)
-    return merged
+        return list(LOCAL_DEV_ORIGINS)
+    parsed: list[str] = []
+    for origin in raw.split(","):
+        cleaned = origin.strip().rstrip("/")
+        if cleaned and cleaned not in parsed:
+            parsed.append(cleaned)
+    return parsed or list(LOCAL_DEV_ORIGINS)
+
+
+def _allowed_origin_regex() -> str | None:
+    raw = os.getenv("ALLOWED_ORIGIN_REGEX", "").strip()
+    return raw or None
 
 
 def _has_api_key() -> bool:
@@ -136,10 +141,12 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_cors_origins = _allowed_origins()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_allowed_origins(),
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_origin_regex=_allowed_origin_regex(),
+    allow_credentials="*" not in _cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
