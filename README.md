@@ -1,6 +1,9 @@
 # AI PDF Question Answering System
 
-A production-ready, full-stack **AI PDF Question Answering System** featuring a warm editorial **Paper & Ink** React interface, a **FastAPI** backend, **PyMuPDF** page-numbered extraction, **Gemini Embeddings**, **FAISS** cosine similarity search, and **SQLite** persistence for both uploaded PDFs and saved study chat sessions.
+**Live Demo (Frontend on Vercel):** https://ai-pdf-question-answering-system.vercel.app  
+**Live Backend API (FastAPI on Render):** https://ai-pdf-question-answering-system.onrender.com/api/health
+
+A production-ready, full-stack **AI PDF Question Answering System** featuring a sleek **Midnight Dark Slate & Crisp Silver** React interface, a **FastAPI** backend, **PyMuPDF** page-numbered extraction, **Gemini Embeddings**, **FAISS** cosine similarity search, and **SQLite** persistence for both uploaded PDFs and saved study chat sessions.
 
 ---
 

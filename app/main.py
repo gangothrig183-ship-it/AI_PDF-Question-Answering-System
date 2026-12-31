@@ -42,6 +42,10 @@ load_dotenv(dotenv_path=BASE_DIR / ".env", override=False)
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "50"))
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 
+DEFAULT_PROD_ORIGINS = [
+    "https://ai-pdf-question-answering-system.vercel.app",
+]
+
 LOCAL_DEV_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -55,13 +59,13 @@ LOCAL_DEV_ORIGINS = [
 def _allowed_origins() -> list[str]:
     raw = os.getenv("ALLOWED_ORIGINS", "").strip()
     if not raw:
-        return list(LOCAL_DEV_ORIGINS)
+        return [*DEFAULT_PROD_ORIGINS, *LOCAL_DEV_ORIGINS]
     parsed: list[str] = []
     for origin in raw.split(","):
         cleaned = origin.strip().rstrip("/")
         if cleaned and cleaned not in parsed:
             parsed.append(cleaned)
-    return parsed or list(LOCAL_DEV_ORIGINS)
+    return parsed or [*DEFAULT_PROD_ORIGINS, *LOCAL_DEV_ORIGINS]
 
 
 def _allowed_origin_regex() -> str | None:
